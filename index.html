@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gym Discrete Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;background:#0f1216;color:#e8ecef}
+header{padding:24px 16px;text-align:center;border-bottom:3px solid #c8f135}
+h1{margin:0;color:#c8f135}h2{color:#c8f135}h3{margin-top:0}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;position:sticky;top:0;background:#0f1216}
+button{background:#232a33;color:#e8ecef;border:1px solid #3a4450;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}
+button.on,button.go{background:#c8f135;color:#111;border-color:#c8f135}
+main{max-width:860px;margin:auto;padding:0 16px 40px}
+section{display:none}section.on{display:block}
+.card{background:#181d24;border-radius:12px;padding:16px;margin:14px 0;overflow-x:auto}
+input,textarea{width:100%;background:#0f1216;color:#e8ecef;border:1px solid #3a4450;border-radius:8px;padding:8px;font:14px ui-monospace,monospace;margin:4px 0 10px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #3a4450;padding:4px 12px;text-align:center}
+pre{background:#0f1216;padding:10px;border-radius:8px;overflow-x:auto;font-size:13px}
+.out{color:#c8f135;font-weight:600}
+svg{width:100%;max-height:360px}svg text{fill:#e8ecef;font-size:13px;text-anchor:middle;dominant-baseline:middle}
+
+body{background:radial-gradient(900px 500px at 10% 0,#c8f13522,transparent),radial-gradient(900px 600px at 100% 30%,#7b5cff2b,transparent),#0b0e14;background-attachment:fixed;min-height:100vh}
+header{border:0;padding-top:10px}
+h1{font-size:clamp(30px,7vw,54px);background:linear-gradient(90deg,#c8f135,#35e0f1,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{background:#0b0e14d9;backdrop-filter:blur(10px);z-index:5}
+button{transition:.2s;border-radius:99px}button:hover{transform:translateY(-2px);box-shadow:0 6px 18px #c8f13544}
+.card{background:linear-gradient(145deg,#ffffff12,#ffffff06);border:1px solid #ffffff1c;box-shadow:0 14px 40px #0007;transition:border-color .3s}
+.card:hover{border-color:#c8f13577}
+section.on{animation:in .5s}@keyframes in{from{opacity:0;transform:perspective(900px) rotateX(8deg) translateY(24px)}to{opacity:1;transform:none}}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+#hero{max-width:420px;height:auto;margin:auto}
+.gym{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap}
+.frame{width:130px;height:190px;border:6px solid #556;border-bottom:0;perspective:600px;background:#c8f13555}
+.door{width:100%;height:100%;background:linear-gradient(90deg,#39424f,#262d37);transform-origin:left;transition:transform .8s;display:grid;place-items:center;font-size:40px}
+.frame.open .door{transform:rotateY(-105deg)}
+
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;cursor:auto}
+header{min-height:auto;padding-bottom:28px}
+#hero{max-width:560px}
+h1{letter-spacing:-1.5px;font-weight:900;filter:drop-shadow(0 0 22px #35e0f155)}
+#author{display:inline-block;margin-top:12px;padding:6px 18px;border:1px solid #c8f13588;border-radius:99px;color:#c8f135;font-weight:700;box-shadow:0 0 20px #c8f13533}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:18px 0}
+.tile{display:block;text-align:left;border-radius:20px;padding:22px;min-height:170px;background:linear-gradient(145deg,#ffffff18,#ffffff05);border:1px solid #ffffff26;transform-style:preserve-3d;transition:transform .15s,box-shadow .3s}
+.tile:hover{box-shadow:0 22px 50px #7b5cff66;border-color:#c8f135}
+.tile i{display:block;font-size:44px;font-style:normal;transform:translateZ(45px)}
+.tile b{display:block;font-size:19px;color:#c8f135;transform:translateZ(30px)}
+.tile span{color:#b8c0d0;transform:translateZ(18px);display:block}
+.bars{display:flex;align-items:flex-end;gap:5px;height:230px;padding:14px 12px 0;transform:perspective(900px) rotateX(8deg)}
+.bar{flex:1;max-width:34px;background:linear-gradient(#c8f135,#35c8e0);position:relative;margin-right:5px;transition:height .3s}
+.bar:before{content:"";position:absolute;left:0;bottom:100%;width:100%;height:8px;background:#eaff9a;transform-origin:bottom;transform:skewX(-45deg)}
+.bar:after{content:"";position:absolute;left:100%;top:0;width:8px;height:100%;background:#2a7f94;transform-origin:left;transform:skewY(-45deg)}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header><canvas id="hero" width="840" height="360" aria-label="3D dumbbell, drag to spin" title="Drag to spin"></canvas><h1>🏋️ Gym Discrete Lab</h1><div>Learn Discrete Structures by running a gym · GE 105, BS AI Semester I</div><div id="author"></div></header>
+<nav></nav>
+<main>
+
+<section data-t="Home"><div class="tiles"><button class="tile" data-go="Logic"><i>🚪</i><b>Logic</b><span>Flip switches and open the smart gym door</span></button><button class="tile" data-go="Sets & Relations"><i>🔗</i><b>Sets & Relations</b><span>Class members, Venn diagrams and partners</span></button><button class="tile" data-go="Graphs"><i>🗺️</i><b>Graphs</b><span>3D route finder and class timetable</span></button><button class="tile" data-go="Trees"><i>🌳</i><b>Trees</b><span>Watch dumbbell weights get sorted</span></button><button class="tile" data-go="Counting & Induction"><i>🔢</i><b>Counting & Induction</b><span>Workout plans and the rep ladder</span></button><button class="tile" data-go="Testing"><i>✅</i><b>Testing</b><span>The site checks its own algorithms</span></button></div><div class="card"><p>One gym, five topics. Each has definitions, a proof, a worked example, a live lab and a gym use.</p></div></section>
+
+<section data-t="Logic">
+<div class="card"><h2>Propositional logic</h2><p>A <b>proposition</b> is a statement that is either true or false. Connectives: ¬ (not), ∧ (and), ∨ (or), → (implies), ↔ (iff). A <b>tautology</b> is always true, a <b>contradiction</b> always false, otherwise it is a <b>contingency</b>.</p></div>
+<div class="card"><h3>Theorem (De Morgan): ¬(p ∧ q) ≡ ¬p ∨ ¬q</h3><p><b>Proof.</b> ¬(p ∧ q) is true exactly when p ∧ q is false, that is, when at least one of p, q is false. That is exactly when ¬p ∨ ¬q is true. Both sides agree for every assignment. ∎</p></div>
+<div class="card"><h3>Worked example: gym entry</h3><p>p = fee paid, q = peak hour, r = premium member. Rule: a paid member may enter off-peak, and in peak hour only if premium: <b>p ∧ (¬q ∨ r)</b>. For p=T, q=T, r=F: ¬q ∨ r = F, so entry is denied.</p></div>
+<div class="card"><h3>Lab: smart gym door</h3><p>Flip the switches. The door obeys the rule typed in the truth table lab below.</p><div class="gym"><div class="frame" id="door"><div class="door">🏋️</div></div><div id="switches"></div></div><p class="out" id="doorOut" style="text-align:center"></p></div>
+<div class="card"><h3>Lab: truth table generator</h3><p>Use letters and ! &amp; | -&gt; &lt;-&gt; ( ). Change the rule to run a what-if experiment.</p><input id="expr" value="p & (!q | r)"><button class="go" onclick="runLogic()">Generate</button><div id="logicOut"></div></div>
+<div class="card"><h3>Algorithm</h3><pre>parse the formula by precedence: ! , &amp; , | , -> , <->
+for each of the 2^n assignments of n variables:
+    evaluate the formula and record the row
+classify: all true / all false / mixed</pre></div>
+</section>
+
+<section data-t="Sets & Relations">
+<div class="card"><h2>Sets</h2><p>A <b>set</b> is a collection of distinct objects. A ∪ B: in A or B. A ∩ B: in both. A − B: in A but not B.</p><h3>Theorem: |A ∪ B| = |A| + |B| − |A ∩ B| (finite sets)</h3><p><b>Proof.</b> |A| + |B| counts each element lying in only one set once, and each element of A ∩ B twice. Subtracting |A ∩ B| makes every element of A ∪ B counted exactly once. ∎</p><p><b>Worked example:</b> Yoga = {Ali, Sara, Hamza}, Cardio = {Sara, Ayesha}. |Yoga ∪ Cardio| = 3 + 2 − 1 = 4.</p></div>
+<div class="card"><h3>Lab: class members</h3>Yoga<input id="setA" value="Ali, Sara, Hamza">Cardio<input id="setB" value="Sara, Ayesha"><button class="go" onclick="runSets()">Compute</button><div id="setOut"></div></div>
+<div class="card"><h2>Relations</h2><p>A relation R on A is a subset of A × A. It is <b>reflexive</b> if aRa for all a; <b>symmetric</b> if aRb ⇒ bRa; <b>antisymmetric</b> if aRb and bRa ⇒ a = b; <b>transitive</b> if aRb and bRc ⇒ aRc. An <b>equivalence relation</b> is reflexive, symmetric and transitive.</p><h3>Theorem: "has the same trainer as" is an equivalence relation</h3><p><b>Proof.</b> Assume each member has exactly one trainer t(a), and aRb means t(a) = t(b). Then t(a) = t(a) (reflexive); t(a) = t(b) gives t(b) = t(a) (symmetric); t(a) = t(b) and t(b) = t(c) give t(a) = t(c) (transitive). ∎</p><p><b>Worked example:</b> on {A, B}, R = {(A,B)} is not symmetric because (B,A) is missing.</p></div>
+<div class="card"><h3>Lab: relation explorer</h3>Members<input id="rset" value="A, B, C">Pairs<input id="rpairs" value="AA, BB, CC, AB, BA"><small>With longer names write pairs as Ali-Sara.</small><br><button class="go" onclick="runRel()">Check</button><div id="relOut"></div></div>
+</section>
+
+<section data-t="Graphs">
+<div class="card"><h2>Graphs</h2><p>A graph G = (V, E) has vertices and edges. The <b>degree</b> deg(v) counts edges at v. A weighted graph gives each edge a length.</p><h3>Theorem (Handshaking): Σ deg(v) = 2|E|</h3><p><b>Proof.</b> Each edge contributes 1 to the degree of each of its two ends (2 to one vertex for a loop), so it adds exactly 2 to the sum. ∎</p></div>
+<div class="card"><h3>Lab: shortest route in the gym (Dijkstra)</h3><p>One edge per line: place place metres. Change a distance or delete a path (blocked area) and run again.</p><textarea id="edges" rows="8">Entrance Lockers 4
+Entrance Cardio 10
+Lockers Cardio 3
+Lockers Weights 8
+Cardio Weights 2
+Cardio Studio 7
+Weights Studio 3
+Studio Showers 2</textarea>From<input id="from" value="Entrance">To<input id="to" value="Showers"><button class="go" onclick="startDij()">Start</button> <button onclick="stepDij()">Next step</button><p><small>Drag to rotate. Tap a place to make it the destination.</small></p><div id="gsvg"><canvas id="map" width="1000" height="600"></canvas></div><div id="dijOut"></div>
+<p><b>Worked example</b> (default map): Entrance → Lockers → Cardio → Weights → Studio → Showers = 4+3+2+3+2 = <b>14 m</b>, although Entrance → Cardio is a direct edge of 10.</p>
+<p><b>Why it is correct</b> (weights ≥ 0). Claim: when vertex u is chosen, d(u) is its shortest distance. Proof by induction on the number of chosen vertices. The start has d = 0. Take any path to u and the first vertex y on it that is not yet finished. Its predecessor is finished, so by induction d(y) is at most the length of the path up to y. u was chosen as the smallest, so d(u) ≤ d(y) ≤ length of the whole path. ∎</p>
+<pre>d[start] = 0, all others = infinity
+repeat: pick the unvisited u with smallest d
+        for each neighbour v: d[v] = min(d[v], d[u] + w(u,v))</pre></div>
+<div class="card"><h3>Lab: clash-free class timetable (graph colouring)</h3><p>Each line joins two classes that share a member, so they need different time slots.</p><textarea id="clash" rows="5">Yoga Cardio
+Cardio Boxing
+Boxing Yoga
+Boxing Zumba
+Zumba HIIT</textarea><button class="go" onclick="runColor()">Make timetable</button><div id="colOut"></div>
+<p><b>Theorem:</b> for a simple graph with maximum degree Δ, greedy colouring uses at most Δ+1 colours. <b>Proof.</b> When a vertex is coloured, its at most Δ neighbours block at most Δ colours, so one of the first Δ+1 is free. ∎ Greedy is always valid but not always the minimum.</p></div>
+</section>
+
+<section data-t="Trees">
+<div class="card"><h2>Trees</h2><p>A <b>tree</b> is a connected graph with no cycle. In a <b>binary search tree</b> smaller values go left and larger values go right.</p><h3>Theorem: a tree with n ≥ 1 vertices has n − 1 edges</h3><p><b>Proof</b> (induction). n = 1: 0 edges. For n ≥ 2, a finite tree has a leaf (the end of a longest path). Removing that leaf and its one edge leaves a tree with n − 1 vertices, which has n − 2 edges by hypothesis. Adding the leaf back gives n − 1. ∎</p><p><b>Worked example:</b> insert 50, 30, 70: 30 goes left of 50, 70 goes right. Inorder gives 30, 50, 70.</p></div>
+<div class="card"><h3>Lab: dumbbell weights (kg)</h3><input id="nums" value="40, 20, 60, 10, 30, 50, 70"><button class="go" onclick="trav('in')">Inorder</button> <button onclick="trav('pre')">Preorder</button> <button onclick="trav('post')">Postorder</button><div id="tsvg"></div><div id="treeOut"></div>
+<pre>inorder(node):  inorder(left); visit; inorder(right)
+preorder: visit first     postorder: visit last</pre></div>
+</section>
+
+<section data-t="Counting & Induction">
+<div class="card"><h2>Counting</h2><p>Order matters: P(n,k) = n!/(n−k)!. Order does not matter: C(n,k) = n!/(k!(n−k)!).</p><p><b>Proof of C(n,k).</b> Each choice of k items can be ordered in k! ways, and this produces every ordered selection exactly once. So C(n,k)·k! = P(n,k). ∎</p><p><b>Worked example:</b> choosing 3 of 5 exercises: C(5,3) = 10 sets, P(5,3) = 60 ordered routines.</p><h3>Lab</h3>Exercises available n (0 to 100)<input id="n" type="number" value="5">Exercises chosen k<input id="k" type="number" value="3"><button class="go" onclick="runCount()">Count</button><div id="cOut"></div>
+<p><b>Pigeonhole:</b> 8 gym visits in one week means some weekday has at least 2 visits, since 7 days with at most 1 each hold only 7.</p></div>
+<div class="card"><h2>Mathematical induction</h2><h3>Theorem: 1 + 2 + … + n = n(n+1)/2 for all n ≥ 1</h3><p><b>Proof.</b> Base: n = 1 gives 1 = 1. Hypothesis: true for n = m. Step: 1+…+m+(m+1) = m(m+1)/2 + (m+1) = (m+1)(m+2)/2. ∎</p><h3>Lab: rep ladder (1 rep, then 2, then 3 …)</h3><input id="sets" type="range" min="1" max="20" value="5" oninput="runLadder()"><div id="lad"></div></div>
+</section>
+
+<section data-t="Testing">
+<div class="card"><h2>Self tests</h2><p>These run the site's own algorithms against answers worked out by hand. Labs show finite examples; general claims rest on the written proofs.</p><div id="tests"></div></div>
+</section>
+</main>
+
+<script>
+const AUTHOR = "Built by Ishaq Abdullah · Roll 9";
+const $ = id => document.getElementById(id);
+$("author").textContent = AUTHOR;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const list = s => [...new Set(s.split(",").map(x => x.trim()).filter(Boolean))];
+
+/* tabs */
+const secs = [...document.querySelectorAll("section")];
+secs.forEach((s,i) => {
+  const b = document.createElement("button"); b.textContent = s.dataset.t;
+  b.onclick = () => { secs.forEach(x => x.classList.toggle("on", x===s)); document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x===b)); };
+  document.querySelector("nav").appendChild(b); if (!i) b.click();
+});
+
+/* logic */
+function parse(src){
+  const s = src.replace(/\s/g,"");
+  const t = s.match(/<->|->|[a-z]|[!&|()]/g) || [];
+  if (!s || t.join("") !== s) throw Error("Use lowercase letters and ! & | -> <-> ( )");
+  let i = 0; const vars = new Set();
+  const eat = x => t[i]===x && ++i;
+  function atom(){
+    if (eat("!")) { const a = atom(); return v => !a(v); }
+    if (eat("(")) { const e = iff(); if (!eat(")")) throw Error("Missing )"); return e; }
+    const n = t[i++]; if (!/^[a-z]$/.test(n||"")) throw Error("Incomplete formula");
+    vars.add(n); return v => v[n];
+  }
+  function and(){ let a = atom(); while (eat("&")) { const l=a, r=atom(); a = v => l(v) && r(v); } return a; }
+  function or(){ let a = and(); while (eat("|")) { const l=a, r=and(); a = v => l(v) || r(v); } return a; }
+  function imp(){ const a = or(); if (eat("->")) { const r = imp(); return v => !a(v) || r(v); } return a; }
+  function iff(){ let a = imp(); while (eat("<->")) { const l=a, r=imp(); a = v => l(v) === r(v); } return a; }
+  const f = iff(); if (i < t.length) throw Error("Unexpected " + t[i]);
+  return {f, vars:[...vars].sort()};
+}
+function table(src){
+  const {f, vars} = parse(src);
+  if (vars.length > 6) throw Error("Use at most 6 variables");
+  const rows = [];
+  for (let m = 2**vars.length - 1; m >= 0; m--) {
+    const v = {}; vars.forEach((n,j) => v[n] = !!(m >> (vars.length-1-j) & 1));
+    rows.push([...vars.map(n => v[n]), f(v)]);
+  }
+  const k = rows.filter(r => r[r.length-1]).length;
+  return {vars, rows, type: k===rows.length ? "Tautology" : k===0 ? "Contradiction" : "Contingency"};
+}
+function runLogic(){
+  door();
+  try {
+    const r = table($("expr").value);
+    $("logicOut").innerHTML = "<table><tr>" + [...r.vars, esc($("expr").value)].map(x => `<th>${x}</th>`).join("") + "</tr>" +
+      r.rows.map(row => "<tr>" + row.map(b => `<td>${b?"T":"F"}</td>`).join("") + "</tr>").join("") + `</table><p class="out">${r.type}</p>`;
+  } catch(e) { $("logicOut").textContent = e.message; }
+}
+
+/* sets and relations */
+function runSets(){
+  const A = list($("setA").value), B = list($("setB").value);
+  const I = A.filter(x => B.includes(x)), U = [...new Set([...A,...B])];
+  const OA = A.filter(x => !B.includes(x)), OB = B.filter(x => !A.includes(x));
+  const names = (a,x) => a.map((n,i) => `<text x="${x}" y="${75+i*18}">${esc(n)}</text>`).join("");
+  const h = Math.max(220, 100 + 18*Math.max(OA.length, OB.length, I.length));
+  const show = a => "{" + esc(a.join(", ")) + "}";
+  $("setOut").innerHTML = `<svg viewBox="0 0 400 ${h}"><circle cx="150" cy="110" r="100" fill="#c8f13533" stroke="#c8f135"/><circle cx="250" cy="110" r="100" fill="#35b8f133" stroke="#35b8f1"/><text x="100" y="35">Yoga</text><text x="300" y="35">Cardio</text>${names(OA,100)}${names(I,200)}${names(OB,300)}</svg>
+  <p>A∪B = ${show(U)}<br>A∩B = ${show(I)}<br>A−B = ${show(OA)}<br>B−A = ${show(OB)}</p><p class="out">${U.length} = ${A.length} + ${B.length} − ${I.length}</p>`;
+}
+function props(A, pairs){
+  const has = (a,b) => pairs.some(p => p[0]===a && p[1]===b);
+  const reflexive = A.every(a => has(a,a));
+  const symmetric = pairs.every(([a,b]) => has(b,a));
+  const antisymmetric = pairs.every(([a,b]) => a===b || !has(b,a));
+  const transitive = pairs.every(([a,b]) => pairs.every(([c,d]) => b!==c || has(a,d)));
+  return {has, reflexive, symmetric, antisymmetric, transitive, equivalence: reflexive && symmetric && transitive};
+}
+function runRel(){
+  const A = list($("rset").value);
+  const pairs = list($("rpairs").value).map(p => p.includes("-") ? p.split("-").map(x => x.trim()) : p.length===2 ? [...p] : [p]);
+  if (pairs.some(p => p.length!==2 || !A.includes(p[0]) || !A.includes(p[1]))) return $("relOut").textContent = "Every pair must use two listed members.";
+  const r = props(A, pairs);
+  $("relOut").innerHTML = "<table><tr><th>R</th>" + A.map(a => `<th>${esc(a)}</th>`).join("") + "</tr>" +
+    A.map(a => `<tr><th>${esc(a)}</th>` + A.map(b => `<td>${r.has(a,b)?1:0}</td>`).join("") + "</tr>").join("") + "</table>" +
+    ["reflexive","symmetric","antisymmetric","transitive","equivalence"].map(k => `<div>${k}: <span class="out">${r[k]?"yes":"no"}</span></div>`).join("");
+}
+
+/* graphs */
+function readGraph(text){
+  const nodes = [], edges = [];
+  text.trim().split("\n").forEach(line => {
+    const [a,b,w] = line.trim().split(/\s+/); if (!a || !b) return;
+    [a,b].forEach(x => nodes.includes(x) || nodes.push(x));
+    edges.push([a,b,w===undefined ? 1 : Number(w)]);
+  });
+  return {nodes, edges};
+}
+function dijkstra({nodes,edges}, s){
+  const d = {}, prev = {}, left = new Set(nodes), steps = [];
+  nodes.forEach(n => d[n] = Infinity); d[s] = 0;
+  while (left.size) {
+    let u = null; left.forEach(n => { if (u===null || d[n] < d[u]) u = n; });
+    if (d[u] === Infinity) break;
+    left.delete(u);
+    edges.forEach(([a,b,w]) => { const v = a===u ? b : b===u ? a : null;
+      if (v!==null && left.has(v) && d[u]+w < d[v]) { d[v] = d[u]+w; prev[v] = u; } });
+    steps.push({u, d:{...d}, done: nodes.filter(n => !left.has(n))});
+  }
+  return {d, prev, steps};
+}
+/* 3D engine: rotate about the vertical axis, tilt, then perspective */
+function project(x,y,z,yaw,tilt,cx,cy,scale){
+  const X = x*Math.cos(yaw) - z*Math.sin(yaw), Z = x*Math.sin(yaw) + z*Math.cos(yaw);
+  const Y = y*Math.cos(tilt) - Z*Math.sin(tilt), D = y*Math.sin(tilt) + Z*Math.cos(tilt);
+  const f = 700/(700+D);
+  return [cx + X*f*scale, cy - Y*f*scale, f*scale, D];
+}
+function line3(c,a,b,col,w){ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); }
+function ball(c,p,r,col){
+  const g = c.createRadialGradient(p[0]-r*.35,p[1]-r*.35,r*.1,p[0],p[1],r);
+  g.addColorStop(0,"#fff"); g.addColorStop(.3,col); g.addColorStop(1,"#111");
+  c.fillStyle=g; c.beginPath(); c.arc(p[0],p[1],r,0,7); c.fill();
+}
+let view = {g:{nodes:[],edges:[]}, done:[], path:[]}, yaw = .5, tilt = .65, drag = null, spots = [];
+function show3D(g, done=[], path=[]){ view = {g,done,path}; }
+function drawMap(t){
+  const c = $("map").getContext("2d"), {g,done,path} = view;
+  c.clearRect(0,0,1000,600);
+  const P = (x,y,z) => project(x,y,z,yaw,tilt,500,330,1.1);
+  for (let i=-300;i<=300;i+=60){ line3(c,P(i,0,-300),P(i,0,300),"#ffffff14",1); line3(c,P(-300,0,i),P(300,0,i),"#ffffff14",1); }
+  const pos = {};
+  g.nodes.forEach((n,i) => { const a = 2*Math.PI*i/g.nodes.length; pos[n] = [240*Math.cos(a), 240*Math.sin(a)]; });
+  const at = (n,y) => P(pos[n][0], y, pos[n][1]);
+  const onPath = (a,b) => path.some((x,i) => (x===a && path[i+1]===b) || (x===b && path[i+1]===a));
+  c.textAlign = "center"; c.font = "bold 20px system-ui";
+  g.edges.forEach(([a,b,w]) => {
+    const u = at(a,45), v = at(b,45), hot = onPath(a,b);
+    line3(c,u,v,hot?"#c8f135":"#6b7690",hot?8:2);
+    c.fillStyle = "#cfd6e4"; c.fillText(w, u[0]+(v[0]-u[0])*.4, u[1]+(v[1]-u[1])*.4-8);
+  });
+  spots = g.nodes.map(n => ({n, p:at(n,45)})).sort((a,b) => b.p[3]-a.p[3]);
+  spots.forEach(({n,p}) => {
+    line3(c,at(n,0),p,"#ffffff44",4);
+    ball(c,p,24*p[2]/1.3, path.includes(n)?"#c8f135":done.includes(n)?"#5fa81f":"#6c5cff");
+    c.fillStyle="#fff"; c.fillText(n,p[0],p[1]-36);
+  });
+  if (path.length > 1) {
+    const k = (t/700) % (path.length-1), i = Math.floor(k), f = k-i, u = at(path[i],45), v = at(path[i+1],45);
+    ball(c,[u[0]+(v[0]-u[0])*f, u[1]+(v[1]-u[1])*f],13,"#ff4fa3");
+  }
+}
+function drawHero(t){
+  const c = $("hero").getContext("2d"), a = spin, parts = [];
+  c.clearRect(0,0,840,360);
+  const P = (x,y,z) => project(x,y,z,a,lean,420,185,.9);
+  const disc = (x,r,col) => {
+    const pts = [...Array(28)].map((_,i) => P(x, r*Math.cos(i*Math.PI/14), r*Math.sin(i*Math.PI/14)));
+    parts.push({d:P(x,0,0)[3], draw(){ c.fillStyle=col; c.strokeStyle="#ffffffaa"; c.lineWidth=2; c.beginPath(); pts.forEach((p,i) => i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.fill(); c.stroke(); }});
+  };
+  [-1,1].forEach(s => { for (let j=0;j<8;j++) disc(s*(150+j*4),100,"#7b5cffcc"); for (let j=0;j<8;j++) disc(s*(185+j*4),74,"#35c8e0cc"); disc(s*230,24,"#c8f135"); });
+  for (let x=-150;x<150;x+=12) parts.push({d:P(x+6,0,0)[3], draw(){ line3(c,P(x,0,0),P(x+13,0,0),"#c8f135",20); }});
+  parts.sort((p,q) => q.d-p.d).forEach(p => p.draw());
+}
+function loop(t){
+  if (!drag) yaw += .002;
+  if (!held) spin += .008;
+  drawBg();
+  drawHero(t); if ($("map").offsetParent) drawMap(t);
+  requestAnimationFrame(loop);
+}
+const cv = $("map");
+cv.onpointerdown = e => { drag = {x:e.clientX, y:e.clientY, moved:0}; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag.x, dy = e.clientY-drag.y; yaw += dx*.008; tilt = Math.min(1.4,Math.max(.15,tilt+dy*.005)); drag.moved += Math.abs(dx)+Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; };
+cv.onpointercancel = () => drag = null;
+cv.onpointerup = e => {
+  if (drag && drag.moved < 6) {
+    const r = cv.getBoundingClientRect(), x = (e.clientX-r.left)*1000/r.width, y = (e.clientY-r.top)*600/r.height;
+    const hit = spots.find(s => Math.hypot(s.p[0]-x, s.p[1]-y) < 38);
+    if (hit) { $("to").value = hit.n; startDij(); if (dj) { while (dj.i < dj.steps.length) stepDij(); stepDij(); } }
+  }
+  drag = null;
+};
+
+/* draggable dumbbell */
+let spin = .6, lean = .35, held = null;
+const hr = $("hero"); hr.style.touchAction = "none";
+hr.onpointerdown = e => { held = [e.clientX, e.clientY]; hr.setPointerCapture(e.pointerId); };
+hr.onpointermove = e => { if (!held) return; spin += (e.clientX-held[0])*.012; lean = Math.max(-.8,Math.min(1,lean+(e.clientY-held[1])*.008)); held = [e.clientX,e.clientY]; };
+hr.onpointerup = hr.onpointercancel = () => held = null;
+
+/* 3D particle background that follows the mouse */
+const dots = [...Array(110)].map(() => [Math.random()*1400-700, Math.random()*900-450, Math.random()*900-450]);
+let mx = 0, my = 0, turn = 0;
+addEventListener("pointermove", e => { mx = e.clientX/innerWidth-.5; my = e.clientY/innerHeight-.5; });
+function drawBg(){
+  const cv = $("bg"), c = cv.getContext("2d");
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  c.clearRect(0,0,cv.width,cv.height); turn += .0012;
+  const pts = dots.map(([x,y,z]) => project(x,y,z,turn+mx*.6,my*.4,cv.width/2,cv.height/2,1.2));
+  pts.forEach((p,i) => {
+    for (let j=i+1;j<pts.length;j++) if (Math.hypot(p[0]-pts[j][0],p[1]-pts[j][1]) < 90) line3(c,p,pts[j],"#7b5cff33",1);
+    c.fillStyle = "#c8f13599"; c.beginPath(); c.arc(p[0],p[1],Math.max(.5,2*p[2]),0,7); c.fill();
+  });
+}
+
+/* 3D tilt tiles */
+document.querySelectorAll(".tile").forEach(el => {
+  el.onclick = () => { [...document.querySelectorAll("nav button")].find(b => b.textContent === el.dataset.go).click(); scrollTo({top:document.querySelector("nav").offsetTop, behavior:"smooth"}); };
+  el.onpointermove = e => { const r = el.getBoundingClientRect(); el.style.transform = `perspective(700px) rotateX(${(.5-(e.clientY-r.top)/r.height)*18}deg) rotateY(${((e.clientX-r.left)/r.width-.5)*18}deg) scale(1.04)`; };
+  el.onpointerleave = () => el.style.transform = "";
+});
+
+/* smart door */
+const inputs = {p:true, q:false, r:false}, meaning = {p:"Fee paid", q:"Peak hour", r:"Premium"};
+function door(){
+  try {
+    const {f,vars} = parse($("expr").value);
+    $("switches").innerHTML = vars.map(v => `<div style="margin:6px"><button class="${inputs[v]?"go":""}" onclick="inputs['${v}']=!inputs['${v}'];door()">${v}${meaning[v]?" · "+meaning[v]:""}: ${inputs[v]?"T":"F"}</button></div>`).join("");
+    const ok = f(inputs);
+    $("door").classList.toggle("open", ok);
+    $("doorOut").textContent = ok ? "✅ Access granted" : "⛔ Access denied";
+  } catch(e) { $("doorOut").textContent = e.message; }
+}
+
+let dj = null;
+function startDij(){
+  dj = null;
+  const g = readGraph($("edges").value), s = $("from").value.trim(), t = $("to").value.trim();
+  show3D({nodes:[],edges:[]});
+  if (!g.nodes.includes(s) || !g.nodes.includes(t)) return $("dijOut").textContent = "Start and end must be places on the map.";
+  if (g.edges.some(e => !(e[2] >= 0))) return $("dijOut").textContent = "Distances must be numbers that are 0 or more.";
+  dj = {g, s, t, i:0, ...dijkstra(g,s)};
+  show3D(g); $("dijOut").textContent = "Press Next step.";
+}
+function stepDij(){
+  if (!dj) startDij();
+  if (!dj) return;
+  if (dj.i < dj.steps.length) {
+    const st = dj.steps[dj.i++];
+    show3D(dj.g, st.done);
+    $("dijOut").innerHTML = `Visit <b>${esc(st.u)}</b><br>` + dj.g.nodes.map(n => `${esc(n)}: ${st.d[n]===Infinity?"∞":st.d[n]}`).join(" · ");
+  } else if (dj.d[dj.t] === Infinity) $("dijOut").textContent = "No route exists.";
+  else {
+    const path = [dj.t]; while (path[0] !== dj.s) path.unshift(dj.prev[path[0]]);
+    show3D(dj.g, dj.steps.at(-1).done, path);
+    $("dijOut").innerHTML = `<span class="out">${esc(path.join(" → "))} = ${dj.d[dj.t]} m</span>`;
+  }
+}
+function colour({nodes,edges}){
+  const c = {};
+  nodes.forEach(n => { const used = new Set(edges.flatMap(([a,b]) => a===n ? [c[b]] : b===n ? [c[a]] : []));
+    let k = 1; while (used.has(k)) k++; c[n] = k; });
+  return c;
+}
+function runColor(){
+  const g = readGraph($("clash").value);
+  if (g.edges.some(e => e[0]===e[1])) return $("colOut").textContent = "A class cannot clash with itself.";
+  const c = colour(g), max = Math.max(0, ...Object.values(c));
+  let h = "<table><tr><th>Time slot</th><th>Classes</th></tr>";
+  for (let k=1; k<=max; k++) h += `<tr><td>${k}</td><td>${esc(g.nodes.filter(n => c[n]===k).join(", "))}</td></tr>`;
+  $("colOut").innerHTML = h + "</table>";
+}
+
+/* trees */
+function bst(vals){
+  let root = null;
+  vals.forEach(v => { let p = null, n = root;
+    while (n) { p = n; if (v === n.v) return; n = v < n.v ? n.l : n.r; }
+    const x = {v, l:null, r:null}; if (!p) root = x; else if (v < p.v) p.l = x; else p.r = x; });
+  return root;
+}
+function order(n, mode, out=[]){
+  if (!n) return out;
+  if (mode==="pre") out.push(n.v);
+  order(n.l, mode, out);
+  if (mode==="in") out.push(n.v);
+  order(n.r, mode, out);
+  if (mode==="post") out.push(n.v);
+  return out;
+}
+let timer;
+function trav(mode){
+  clearInterval(timer);
+  const vals = $("nums").value.split(",").filter(x => x.trim()).map(Number);
+  if (!vals.length || vals.length > 15 || vals.some(isNaN)) return $("treeOut").textContent = "Enter 1 to 15 numbers.";
+  const root = bst(vals), sorted = order(root,"in"), seq = order(root,mode);
+  let i = 0;
+  const draw = () => {
+    let h = ""; const seen = seq.slice(0,i);
+    (function walk(n, depth, px, py){
+      if (!n) return;
+      const x = 30 + sorted.indexOf(n.v) * 600/Math.max(1,sorted.length-1), y = 30 + depth*55;
+      if (px !== undefined) h = `<line x1="${px}" y1="${py}" x2="${x}" y2="${y}" stroke="#556" stroke-width="2"/>` + h;
+      h += `<circle cx="${x}" cy="${y}" r="18" fill="${seen.includes(n.v)?"#47611a":"#232a33"}" stroke="#c8f135"/><text x="${x}" y="${y}">${n.v}</text>`;
+      walk(n.l, depth+1, x, y); walk(n.r, depth+1, x, y);
+    })(root, 0);
+    const depth = (function ht(n){ return n ? 1+Math.max(ht(n.l),ht(n.r)) : 0; })(root);
+    $("tsvg").innerHTML = `<svg viewBox="0 0 660 ${depth*55+20}">${h}</svg>`;
+    $("treeOut").innerHTML = `<span class="out">${seen.join(", ")}</span><br>${seq.length} vertices, ${seq.length-1} edges`;
+  };
+  draw(); timer = setInterval(() => { i++; draw(); if (i >= seq.length) clearInterval(timer); }, 500);
+}
+
+/* counting */
+function perm(n,k){ let r = 1n; for (let i=0;i<k;i++) r *= BigInt(n-i); return r; }
+function comb(n,k){ return perm(n,k) / perm(k,k); }
+function runCount(){
+  const n = Number($("n").value), k = Number($("k").value);
+  $("cOut").innerHTML = Number.isInteger(n) && Number.isInteger(k) && k>=0 && k<=n && n<=100
+    ? `<p class="out">C(${n},${k}) = ${comb(n,k)}<br>P(${n},${k}) = ${perm(n,k)}</p>` : "Need whole numbers with 0 ≤ k ≤ n ≤ 100.";
+}
+function runLadder(){
+  const n = Number($("sets").value); let h = "", sum = 0;
+  for (let i=1;i<=n;i++){ sum += i; h += `<div class="bar" style="height:${i*10}px" title="Set ${i}: ${i} reps"></div>`; }
+  $("lad").innerHTML = `<div class="bars">${h}</div>` + `<p class="out">n = ${n}: total ${sum} reps; formula ${n*(n+1)/2}</p>`;
+}
+
+/* tests */
+const g0 = readGraph($("edges").value);
+const tests = [
+  ["De Morgan is a tautology", table("!(p&q) <-> (!p|!q)").type === "Tautology"],
+  ["p & !p is a contradiction", table("p & !p").type === "Contradiction"],
+  ["Gym rule has 3 true rows", table("p & (!q | r)").rows.filter(r => r.at(-1)).length === 3],
+  ["One-way pair is not symmetric", !props(["A","B"], [["A","B"]]).symmetric],
+  ["Shortest route is 14 m", dijkstra(g0,"Entrance").d.Showers === 14],
+  ["Timetable has no clashes", (() => { const g = readGraph($("clash").value), c = colour(g); return g.edges.every(([a,b]) => c[a] !== c[b]); })()],
+  ["Inorder traversal is sorted", order(bst([3,1,2]),"in").join() === "1,2,3"],
+  ["C(5,3) = 10 and P(5,3) = 60", comb(5,3) === 10n && perm(5,3) === 60n],
+];
+$("tests").innerHTML = tests.map(([n,ok]) => `<div>${ok?"✅":"❌"} ${n}</div>`).join("");
+
+runLogic(); requestAnimationFrame(loop); runSets(); runRel(); startDij(); runColor(); trav("in"); runCount(); runLadder();
+</script>
+</body>
+</html>
